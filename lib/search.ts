@@ -10,6 +10,9 @@ const collection = "nuts-docs"
 // "EmployeeCredential" (infix search, enabled for the queried fields in the indexer's schema in infra-admin). Typesense
 // only uses the first word for this, and short fragments such as "id" occur in far too many words.
 const INFIX_MIN_LENGTH = 5
+// Only letters and digits, in any script. Not \w: that is ASCII only (no "ë"), and includes "_", where Typesense splits
+// words.
+const LETTERS_AND_DIGITS = /^[\p{L}\p{N}]+$/u
 // Typesense gives every result it found only by infix this score, below all other results.
 const INFIX_ONLY_SCORE = 100
 // Results found only by infix are re-ordered here, which the smaller number of candidates of the menu's suggestions
@@ -100,7 +103,8 @@ export function representative(group: Group, version: string): Hit {
 // first, short part.
 export function infixFragment(q: string): string | undefined {
   const word = q.trim()
-  return word.length >= INFIX_MIN_LENGTH && /^[\p{L}\p{N}]+$/u.test(word) ? word.toLowerCase() : undefined
+  if (word.length < INFIX_MIN_LENGTH || !LETTERS_AND_DIGITS.test(word)) return undefined
+  return word.toLowerCase()
 }
 
 // A snippet around the first occurrence of `fragment` in `text`, like Typesense's: the whole word that contains it

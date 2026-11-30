@@ -13,6 +13,8 @@ const hit = (id: string, extra: Partial<Hit> = {}): Hit => ({
 test("only a single word of five or more letters and digits is searched as part of words", () => {
   assert.equal(infixFragment(" EmployeeCredenti "), "employeecredenti")
   assert.equal(infixFragment("fully"), "fully")
+  assert.equal(infixFragment("OpenID4VP"), "openid4vp")
+  assert.equal(infixFragment("Cliëntgegevens"), "cliëntgegevens")
   assert.equal(infixFragment("did"), undefined)
   assert.equal(infixFragment("EmployeeCredential issuer"), undefined)
   // Typesense splits these, and would search for the short first part.
