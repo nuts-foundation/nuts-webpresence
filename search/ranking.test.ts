@@ -21,6 +21,12 @@ test("re-orders by source type without leaving results out", () => {
   assert.deepEqual(titles(rerank(candidates, "x", functioneel, config)), ["site", "wiki", "docs"])
 })
 
+test("a result with the search word only as part of a longer word comes after whole-word matches", () => {
+  const candidates = [doc("whole word", "wiki"), doc("part 1", "documentation", { partial: true }), doc("part 2", "documentation", { partial: true })]
+  assert.deepEqual(titles(rerank(candidates, "x", technisch, config)), ["whole word", "part 1", "part 2"])
+  assert.equal(rerank(candidates.map(c => ({ ...c, partial: false })), "x", technisch, config)[0].title, "part 1")
+})
+
 test("text match still wins over source type when the gap is large", () => {
   const candidates = [doc("best match", "website"), ...Array.from({ length: 30 }, (_, i) => doc(`filler ${i}`, "website")), doc("docs", "documentation")]
   assert.equal(rerank(candidates, "x", technisch, config)[0].title, "best match")
