@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { arrangePartOfWord, HIGHLIGHT_END, HIGHLIGHT_START, type Hit, infixFragment, search, snippetAround } from "../lib/search.ts"
+import { arrangePartOfWord, fuse, HIGHLIGHT_END, HIGHLIGHT_START, type Hit, infixFragment, joinedFragment, search, snippetAround } from "../lib/search.ts"
 
 const marked = (word: string) => HIGHLIGHT_START + word + HIGHLIGHT_END
 const hit = (id: string, extra: Partial<Hit> = {}): Hit => ({
@@ -19,6 +19,18 @@ test("only a single word of five or more letters and digits is searched as part 
   assert.equal(infixFragment("EmployeeCredential issuer"), undefined)
   // Typesense splits these, and would search for the short first part.
   for (const q of ["id-test", "id_test", "id/test", "access.token", "-did", "*"]) assert.equal(infixFragment(q), undefined, q)
+})
+
+test("two or three words of three or more letters and digits are also searched written together", () => {
+  assert.equal(joinedFragment("Employee Credential"), "employeecredential")
+  assert.equal(joinedFragment(" Self Signed  Presentation "), "selfsignedpresentation")
+  assert.equal(joinedFragment("zorg aanbieder"), "zorgaanbieder")
+  // A single word is searched as part of words itself (infixFragment).
+  assert.equal(joinedFragment("EmployeeCredential"), undefined)
+  // "de" would stick to anything; four words hardly ever occur written together.
+  assert.equal(joinedFragment("van de"), undefined)
+  assert.equal(joinedFragment("how to configure nuts"), undefined)
+  assert.equal(joinedFragment("did:web example"), undefined)
 })
 
 test("the snippet highlights the whole word that contains the fragment", () => {
@@ -107,4 +119,96 @@ test("the shown version of a result found only as part of a word gets a snippet 
   const result = await search("fully", { hideOutdated: false }, 250)
   assert.equal(requests[1].searches[0].filter_by, "id:[`newest`,`other`]")
   assert.deepEqual(result.groups.map(group => group[0].highlighted.content), [`It ran ${marked("successfully")} twice.`, `Done ${marked("successfully")}.`])
+})
+
+test("a result in both lists goes first; results Typesense ties share the average rank of their block", () => {
+  // c: third normal result and the only exact written-together one. x, y, z: tied, so all at rank (2 + 4) / 2 = 3.
+  assert.deepEqual(fuse(["a", "b", "c"], [{ key: "c", tied: false }, { key: "x", tied: true }, { key: "y", tied: true }, { key: "z", tied: true }]),
+    ["c", "a", "b", "x", "y", "z"])
+  // The normal search weighs more: a result only written together doesn't pass the best normal one.
+  assert.deepEqual(fuse(["a"], [{ key: "x", tied: true }]), ["a", "x"])
+})
+
+// Typesense's answer to a search with group keys, and to a search for counts per tab.
+const group = (id: string, tab: string, textMatch = 1_000_000) => ({ group_key: [id], hits: [{ document: { ...hit(id), highlighted: undefined, tab }, text_match: textMatch }] })
+const counted = (found: number, groups: object[], perTab: Record<string, number>) =>
+  ({ found, grouped_hits: groups, facet_counts: [{ field_name: "tab", counts: Object.entries(perTab).map(([value, count]) => ({ value, count })) }] })
+
+test("results with the words written together are combined with the others, get a snippet and count along", async t => {
+  const requests: { searches: Record<string, unknown>[] }[] = []
+  const answers = [
+    { results: [
+      { found: 2, grouped_hits: [group("plain", "wiki"), group("both", "wiki")] },
+      counted(3, [group("plain", "wiki"), group("both", "wiki"), group("other-tab", "api")], { wiki: 2, api: 1 }),
+      { found: 2, grouped_hits: [group("both", "wiki", 100), group("together", "wiki", 100)] },
+      counted(4, [group("both", "wiki", 100), group("other-tab", "api", 100), group("together", "wiki", 100), group("together-api", "api", 100)], { wiki: 2, api: 2 }),
+    ] },
+    { results: [{ hits: [{ document: { id: "together", content: "Issue a NutsEmployeeCredential." } }] }] },
+  ]
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    requests.push(JSON.parse(init.body as string))
+    return Response.json(answers.shift())
+  })
+  const result = await search("Employee Credential", { tab: "wiki", hideOutdated: false }, 42)
+  const [main, counts, together, togetherCounts] = requests[0].searches
+  assert.deepEqual([main.per_page, counts.include_fields, together.q, together.infix], [250, "group,tab", "employeecredential", "always,always,always,always,always"])
+  // The results in this tab are filtered by Typesense; the counts cover every tab.
+  assert.deepEqual([together.filter_by, togetherCounts.filter_by, togetherCounts.facet_by], ["tab:=`wiki`", "", "tab"])
+  assert.deepEqual(result.groups.map(group => group[0].id), ["both", "plain", "together"])
+  assert.ok(result.groups.every(group => !group[0].partial))
+  assert.equal(result.groups[2][0].highlighted.content, `Issue a ${marked("NutsEmployeeCredential")}.`)
+  // Per tab: normal plus written together, minus those in both (both, other-tab).
+  assert.deepEqual(result.tabCounts, { wiki: 3, api: 2 })
+  assert.equal(result.total, 3)
+})
+
+test("with more normal results than Typesense returns at once, results found written together aren't counted twice", async t => {
+  const answers = [
+    { results: [
+      { found: 251, grouped_hits: [group("a", "wiki")] },
+      counted(251, [group("a", "wiki")], { wiki: 251 }),
+      { found: 2, grouped_hits: [group("a", "wiki", 100), group("further", "wiki", 100)] },
+      counted(2, [group("a", "wiki", 100), group("further", "wiki", 100)], { wiki: 2 }),
+    ] },
+    { results: [{ hits: [] }] },
+  ]
+  t.mock.method(globalThis, "fetch", async () => Response.json(answers.shift()))
+  const result = await search("Employee Credential", { hideOutdated: false }, 250)
+  // "further" may be the 251st normal result: it is listed, but the counts stay those of the normal search.
+  assert.deepEqual(result.groups.map(group => group[0].id), ["a", "further"])
+  assert.deepEqual(result.tabCounts, { wiki: 251 })
+  assert.equal(result.total, 251)
+})
+
+test("the total of a tab is at least what its own searches find", async t => {
+  // With a filter, Typesense can match words it leaves out without one, so the count per tab can be lower.
+  const answers = [
+    { results: [
+      { found: 0, grouped_hits: [] },
+      counted(2, [group("a", "wiki"), group("b", "wiki")], { wiki: 2 }),
+      { found: 1, grouped_hits: [group("x", "api")] },
+      counted(1, [group("a", "wiki", 100)], { wiki: 1 }),
+    ] },
+  ]
+  t.mock.method(globalThis, "fetch", async () => Response.json(answers.shift()))
+  const result = await search("zorg aanbieder", { tab: "api", hideOutdated: false }, 250)
+  assert.deepEqual(result.groups.map(group => group[0].id), ["x"])
+  assert.equal(result.total, 1)
+})
+
+test("with more normal results elsewhere, a tab's total still covers the results it lists", async t => {
+  // 251 normal results in other tabs; in this tab none, and one found only written together.
+  const answers = [
+    { results: [
+      { found: 0, grouped_hits: [] },
+      counted(251, [group("a", "wiki")], { wiki: 251 }),
+      { found: 1, grouped_hits: [group("x", "api", 100)] },
+      counted(1, [group("x", "api", 100)], { api: 1 }),
+    ] },
+    { results: [{ hits: [] }] },
+  ]
+  t.mock.method(globalThis, "fetch", async () => Response.json(answers.shift()))
+  const result = await search("Employee Credential", { tab: "api", hideOutdated: false }, 250)
+  assert.deepEqual(result.groups.map(group => group[0].id), ["x"])
+  assert.equal(result.total, 1)
 })
