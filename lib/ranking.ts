@@ -27,6 +27,8 @@ export interface Candidate {
   category?: string
   status?: string
   audience?: string[]
+  // Contains the search word only as part of a longer word in its text: comes after all whole-word matches.
+  partial?: boolean
 }
 
 // candidates must be in text-match order, best first.
@@ -42,7 +44,8 @@ export function rerank<T extends Candidate>(candidates: T[], query: string, rank
   const pinned = new Map(scored
     .filter(s => s.rank <= config.titleGuard && s.candidate.status === "actueel" && normalize(s.candidate.title) === term)
     .map(s => [s.rank, s]))
-  const rest = scored.filter(s => !pinned.has(s.rank)).sort((a, b) => b.score - a.score || a.rank - b.rank)
+  const rest = scored.filter(s => !pinned.has(s.rank))
+    .sort((a, b) => Number(!!a.candidate.partial) - Number(!!b.candidate.partial) || b.score - a.score || a.rank - b.rank)
   return scored.map((_, i) => (pinned.get(i + 1) ?? rest.shift()!).candidate)
 }
 

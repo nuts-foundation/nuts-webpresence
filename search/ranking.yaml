@@ -6,7 +6,8 @@
 # rank is the position by text match (1 = best). The half-life sets how much the source type counts: with 20, a result
 # 20 places lower by text match counts half. Current results (not draft or outdated) whose title is exactly the search
 # term keep their position when they are in the top `titleGuard` by text match, so "Wat is Nuts?" stays first for
-# "wat is nuts".
+# "wat is nuts". Results that contain the search word only as part of a longer word in their text, such as
+# "successfully" for "fully" (see lib/search.ts), always come after the results with the whole word.
 #
 # Weights and influence can be changed by visitors under "Geavanceerd"; these are the defaults. The suggestions of the
 # search field in the menu use the defaults too, with only as many candidates as their top 8 needs (candidatesFor in

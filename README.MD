@@ -130,4 +130,6 @@ default puts technical sources first ("Technisch"); visitors can switch to "Func
 the weight per source type and how much it counts. The formula and the defaults are in `search/ranking.yaml`; changing
 them only needs a new build of the site.
 
+A single search word of five or more letters and digits also finds words that contain it, such as NutsEmployeeCredential for "EmployeeCredential" (infix search, enabled per field in the indexer's schema). Those results come after the results with the whole word, unless the word part is in their title or a heading. Typesense doesn't make a snippet for them in long text, so the search page fetches the text of the first results and makes the snippet itself (`lib/search.ts`).
+
 API operations link to the operation in the Scalar API reference, in every version of the Nuts node docs.
