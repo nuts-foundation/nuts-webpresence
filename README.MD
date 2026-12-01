@@ -132,4 +132,6 @@ them only needs a new build of the site.
 
 A single search word of five or more letters and digits also finds words that contain it, such as NutsEmployeeCredential for "EmployeeCredential" (infix search, enabled per field in the indexer's schema). Those results come after the results with the whole word, unless the word part is in their title or a heading. Typesense doesn't make a snippet for them in long text, so the search page fetches the text of the first results and makes the snippet itself (`lib/search.ts`).
 
+Two or three search words of three or more letters and digits are also searched written together, as part of a word: "Employee Credential" also finds NutsEmployeeCredential, and "zorg aanbieder" also finds zorgaanbieder. The two result lists are combined by reciprocal rank fusion, as Typesense does for hybrid search: by rank, with the written-together search weighing 0.3 against 0.7 for the normal search. Results found only that way count in the numbers per tab. The suggestions in the menu skip the written-together search, which would make each of them several times slower and larger, so for two or three words their top 8 can differ from the search page's.
+
 API operations link to the operation in the Scalar API reference, in every version of the Nuts node docs.
