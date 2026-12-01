@@ -8,7 +8,8 @@
 # term keep their position when they are in the top `titleGuard` by text match, so "Wat is Nuts?" stays first for
 # "wat is nuts". Results that contain the search word only as part of a longer word in their text, such as
 # "successfully" for "fully" (see lib/search.ts), always come after the results with the whole word. For two or three
-# words, the order by text match combines the normal search with the words written together (see lib/search.ts).
+# words, the search page's order by text match combines the normal search with the words written together (see
+# lib/search.ts); the suggestions in the menu don't.
 #
 # Weights and influence can be changed by visitors under "Geavanceerd"; these are the defaults. The suggestions of the
 # search field in the menu use the defaults too, with only as many candidates as their top 8 needs (candidatesFor in

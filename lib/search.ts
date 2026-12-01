@@ -118,29 +118,30 @@ export function representative(group: Group, version: string): Hit {
   return target ? { ...hit, version: target.version, url: target.url } : hit
 }
 
-// The part of a word to search for, in lowercase: the search word, when it is a single word of only letters and digits,
-// of INFIX_MIN_LENGTH or more. Typesense splits a word at other characters ("id-test"), and would then search for its
-// first, short part.
+// The part of a word to search for: the search word, when it is a single word of only letters and digits, of
+// INFIX_MIN_LENGTH or more. Typesense splits a word at other characters ("id-test"), and would then search for its
+// first, short part. As typed: lowercasing can add a separate mark (İ becomes i and a dot), and the text is matched
+// case-insensitively anyway (inText).
 export function infixFragment(q: string): string | undefined {
   const word = q.trim()
   if (word.length < INFIX_MIN_LENGTH || !LETTERS_AND_DIGITS.test(word)) return undefined
-  return word.toLowerCase()
+  return word
 }
 
-// The search words written together, in lowercase, to search for as part of a word: for two or three words of only
-// letters and digits, each of JOINED_MIN_WORD_LENGTH or more.
+// The search words written together, to search for as part of a word: for two or three words of only letters and
+// digits, each of JOINED_MIN_WORD_LENGTH or more. As typed, like infixFragment.
 export function joinedFragment(q: string): string | undefined {
   const words = q.trim().split(/\s+/)
   if (words.length < 2 || words.length > JOINED_MAX_WORDS) return undefined
   if (!words.every(word => word.length >= JOINED_MIN_WORD_LENGTH && LETTERS_AND_DIGITS.test(word))) return undefined
-  return words.join("").toLowerCase()
+  return words.join("")
 }
 
 // A snippet around the first occurrence of `fragment` in `text`, like Typesense's: the whole word that contains it
 // highlighted, with up to 12 words on either side. Without an occurrence (the match is in a heading), the start of the
 // text.
 export function snippetAround(text: string, fragment: string): string {
-  const match = new RegExp(fragment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "iu").exec(text)
+  const match = inText(fragment).exec(text)
   if (!match) return text.slice(0, wordsAfter(text, 0, 24)).replace(/\s+/g, " ").trim()
   let start = match.index
   let end = start + match[0].length
@@ -149,6 +150,13 @@ export function snippetAround(text: string, fragment: string): string {
   const before = text.slice(wordsBefore(text, start, 12), start)
   const after = text.slice(end, wordsAfter(text, end, 12))
   return (before + HIGHLIGHT_START + text.slice(start, end) + HIGHLIGHT_END + after).replace(/\s+/g, " ").trim()
+}
+
+// The fragment as it can occur in the text, in any case. Typesense drops punctuation within a word when indexing
+// (did:web becomes didweb), so punctuation may sit between the letters; marks such as accents belong to their letter.
+// The fragment only has letters and digits, so what sits between them never matches them too, which keeps this linear.
+function inText(fragment: string): RegExp {
+  return new RegExp([...fragment].map(char => char.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("[^\\p{L}\\p{M}\\p{N}\\s]*"), "iu")
 }
 
 // Where the `count` words before position `end` start; what is attached to `end` (such as `["`) counts as part of it.
@@ -192,7 +200,10 @@ function filterFor(filters: Filters, withTab: boolean): string {
 // combined with the others (fuse). Both get a snippet made here when Typesense has none.
 export async function search(q: string, filters: Filters, limit: number, signal?: AbortSignal, version = ""): Promise<SearchResult> {
   const fragment = infixFragment(q)
-  const joined = joinedFragment(q)
+  // Combining needs the full lists, so the words written together are only searched when the full candidate list is
+  // asked for, as by the search page. The menu's suggestions ask for far fewer (candidatesFor in lib/ranking.ts) and
+  // skip it: it would make every suggestion several times slower and larger.
+  const joined = limit >= INFIX_CANDIDATES ? joinedFragment(q) : undefined
   const base = {
     collection,
     q,
@@ -329,7 +340,8 @@ export function fuse(normal: string[], together: { key: string, tied: boolean }[
 
 // Where a version has the fragment: in its title (0), in a heading (1), or only in its text (2).
 function place(hit: Hit, fragment: string): number {
-  return hit.title.toLowerCase().includes(fragment) ? 0 : hit.hierarchy.some(heading => heading.toLowerCase().includes(fragment)) ? 1 : 2
+  const pattern = inText(fragment)
+  return pattern.test(hit.title) ? 0 : hit.hierarchy.some(heading => pattern.test(heading)) ? 1 : 2
 }
 
 // Results ordered by where they have the fragment (title, heading, text), and otherwise as they were.

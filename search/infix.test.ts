@@ -11,10 +11,10 @@ const hit = (id: string, extra: Partial<Hit> = {}): Hit => ({
 })
 
 test("only a single word of five or more letters and digits is searched as part of words", () => {
-  assert.equal(infixFragment(" EmployeeCredenti "), "employeecredenti")
+  assert.equal(infixFragment(" EmployeeCredenti "), "EmployeeCredenti")
   assert.equal(infixFragment("fully"), "fully")
-  assert.equal(infixFragment("OpenID4VP"), "openid4vp")
-  assert.equal(infixFragment("Cliëntgegevens"), "cliëntgegevens")
+  assert.equal(infixFragment("OpenID4VP"), "OpenID4VP")
+  assert.equal(infixFragment("Cliëntgegevens"), "Cliëntgegevens")
   assert.equal(infixFragment("did"), undefined)
   assert.equal(infixFragment("EmployeeCredential issuer"), undefined)
   // Typesense splits these, and would search for the short first part.
@@ -22,8 +22,8 @@ test("only a single word of five or more letters and digits is searched as part 
 })
 
 test("two or three words of three or more letters and digits are also searched written together", () => {
-  assert.equal(joinedFragment("Employee Credential"), "employeecredential")
-  assert.equal(joinedFragment(" Self Signed  Presentation "), "selfsignedpresentation")
+  assert.equal(joinedFragment("Employee Credential"), "EmployeeCredential")
+  assert.equal(joinedFragment(" Self Signed  Presentation "), "SelfSignedPresentation")
   assert.equal(joinedFragment("zorg aanbieder"), "zorgaanbieder")
   // A single word is searched as part of words itself (infixFragment).
   assert.equal(joinedFragment("EmployeeCredential"), undefined)
@@ -57,6 +57,13 @@ test("a very long word before the match doesn't slow the snippet down", () => {
   assert.ok(performance.now() - start < 1000)
 })
 
+test("punctuation that Typesense drops within a word may sit between the letters", () => {
+  assert.equal(snippetAround("Using did:web for DIDs.", "didweb"), `Using ${marked("did:web")} for DIDs.`)
+  const start = performance.now()
+  assert.equal(snippetAround(`${"d:i:d:".repeat(20_000)} did:web`, "didweb").endsWith(marked("did:web")), true)
+  assert.ok(performance.now() - start < 1000)
+})
+
 test("without the fragment in the text, the snippet is the start of the text", () => {
   assert.equal(snippetAround("The issuer of the credential.", "authorizationcredential"), "The issuer of the credential.")
 })
@@ -71,6 +78,22 @@ test("results found only as part of a word go last: in the title first, then in 
   const arranged = arrangePartOfWord([[text], [whole], [heading], [title]], h => infixOnly.has(h), "authorizationcredential")
   assert.deepEqual(arranged.map(group => group[0].id), ["whole", "title", "heading", "text"])
   assert.deepEqual(arranged.map(group => !!group[0].partial), [false, false, false, true])
+})
+
+test("letters that change when lowercased still match, and marks between letters don't slow matching down", () => {
+  // Lowercasing İ gives i and a separate dot; the fragment keeps İ, which matches case-insensitively.
+  const title = hit("title", { title: "Using Nutsİstanbul" })
+  const arranged = arrangePartOfWord([[hit("text")], [title]], () => true, infixFragment("İstanbul")!)
+  assert.deepEqual(arranged.map(group => [group[0].id, !!group[0].partial]), [["title", false], ["text", true]])
+  const start = performance.now()
+  snippetAround(`i${"\u0307".repeat(16_000)}x`, "ix")
+  assert.ok(performance.now() - start < 1000)
+})
+
+test("a title with punctuation in the word counts as a title match", () => {
+  const title = hit("title", { title: "Using did:web" })
+  const arranged = arrangePartOfWord([[hit("text")], [title]], () => true, "didweb")
+  assert.deepEqual(arranged.map(group => [group[0].id, !!group[0].partial]), [["title", false], ["text", true]])
 })
 
 test("a version found only as part of a word in its text is partial, also when another version has the whole word", () => {
@@ -149,9 +172,9 @@ test("results with the words written together are combined with the others, get 
     requests.push(JSON.parse(init.body as string))
     return Response.json(answers.shift())
   })
-  const result = await search("Employee Credential", { tab: "wiki", hideOutdated: false }, 42)
+  const result = await search("Employee Credential", { tab: "wiki", hideOutdated: false }, 250)
   const [main, counts, together, togetherCounts] = requests[0].searches
-  assert.deepEqual([main.per_page, counts.include_fields, together.q, together.infix], [250, "group,tab", "employeecredential", "always,always,always,always,always"])
+  assert.deepEqual([main.per_page, counts.include_fields, together.q, together.infix], [250, "group,tab", "EmployeeCredential", "always,always,always,always,always"])
   // The results in this tab are filtered by Typesense; the counts cover every tab.
   assert.deepEqual([together.filter_by, togetherCounts.filter_by, togetherCounts.facet_by], ["tab:=`wiki`", "", "tab"])
   assert.deepEqual(result.groups.map(group => group[0].id), ["both", "plain", "together"])
@@ -211,4 +234,14 @@ test("with more normal results elsewhere, a tab's total still covers the results
   const result = await search("Employee Credential", { tab: "api", hideOutdated: false }, 250)
   assert.deepEqual(result.groups.map(group => group[0].id), ["x"])
   assert.equal(result.total, 1)
+})
+
+test("the menu's suggestions don't search the words written together", async t => {
+  const requests: { searches: Record<string, unknown>[] }[] = []
+  t.mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+    requests.push(JSON.parse(init.body as string))
+    return Response.json({ results: [{ found: 0, grouped_hits: [] }, { found: 0 }] })
+  })
+  await search("Employee Credential", { hideOutdated: false }, 42)
+  assert.deepEqual(requests[0].searches.map(search => search.per_page), [42, 0])
 })
