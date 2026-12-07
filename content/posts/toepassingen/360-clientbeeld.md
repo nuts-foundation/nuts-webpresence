@@ -110,5 +110,5 @@ Met de toepassing op Nuts 360° cliëntbeeld zie je in je eigen applicatie wat a
 - **Technisch ontwerp (GitHub):** [Implementatiegids 360° cliëntbeeld](https://nuts-foundation.github.io/nl-360-ig/) — technische afspraken, voor softwareleveranciers
 - **Dekkingsmatrix (PDF):** [Dekkingsmatrix FO en TO](https://nuts-foundation.github.io/nl-360-ig/Dekkingsmatrix_FO_TO_ToN_360_clientbeeld.pdf) — welke eisen technisch zijn afgedekt (werkdocument)
 - **Initiatief:** ActiZ, de branchevereniging van zorgorganisaties, met inbreng van regio's en softwareleveranciers
-- **Contact:** Kring Toepassingen
+- **Contact:** Werkgroep 360° cliëntbeeld
 - **Contactpersonen:** Ilona Pullens (functioneel), Dirk Geurs (techniek)

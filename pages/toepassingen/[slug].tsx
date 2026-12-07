@@ -19,7 +19,7 @@ type Sectie = { id: string; titel: string; icon: string; soort: Soort; html: str
 type LinkKaart = { label: string; bron: string; href: string; tekst: string; uitleg?: string; volgt?: boolean };
 type Feit = { label: string; waarde: string; kleur?: string; icon?: string };
 type Persoon = { naam: string; rol: string | null; email: string | null };
-// Contact is bij elke toepassing gelijk: de Kring Toepassingen (via Slack) en een of meer contactpersonen met hun rol.
+// Contact is standaard de Kring Toepassingen (via Slack); een toepassing met een eigen werkgroep zet die bij "Contact:" en haar kanaal bij `slack:`. Plus een of meer contactpersonen met hun rol.
 type Contact = { organisatie: string; personen: Persoon[] };
 
 interface Props {
@@ -164,7 +164,8 @@ export default function ToepassingDetail({ titel, naam, excerpt, categorie, feit
                         <ul className="order-last flex flex-col gap-3 self-end text-sm xl:order-none xl:col-start-1 xl:row-start-2">
                           {(inOntwikkeling
                             ? [
-                                { vraag: "Wil je meedenken over beproeven?", tekst: "Neem contact op met de Kring", href: slack ?? SLACK_AANMELDEN },
+                                // Met een eigen kanaal loopt het contact via de werkgroep van de toepassing, anders via de Kring.
+                                { vraag: "Meedenken of vragen?", tekst: slack ? "Neem contact op met de werkgroep" : "Neem contact op met de Kring", href: slack ?? SLACK_AANMELDEN },
                                 { vraag: "Iedereen is welkom in de community", tekst: "Kom naar de community meeting", href: "/community/" },
                               ]
                             : [
@@ -182,6 +183,15 @@ export default function ToepassingDetail({ titel, naam, excerpt, categorie, feit
                                 {/* Alleen de tekst onderstreept, niet het pijltje */}
                                 <span className="underline decoration-nuts-groen decoration-2 underline-offset-4 group-hover:decoration-white">{v.tekst}</span> <Pijl href={v.href} />
                               </a>
+                              {/* Het eigen kanaal werkt alleen voor leden: net als in de contactkaart de uitnodiging eronder. */}
+                              {slack && v.href === slack && (
+                                <span className="mt-1 block text-xs text-white/75">
+                                  Nog geen lid van de Nuts-Slack?{" "}
+                                  <a href={SLACK_AANMELDEN} target="_blank" rel="noopener noreferrer" className="text-white underline hover:decoration-nuts-groen">
+                                    Meld je eerst aan
+                                  </a>
+                                </span>
+                              )}
                             </li>
                           ))}
                         </ul>
