@@ -42,6 +42,8 @@ WellData is een Interreg Vlaanderen-Nederland project. Nuts is partner, samen me
 
 Het project krijgt cofinanciering van de provincie Antwerpen, VLAIO en de provincie Noord-Brabant.
 
+<img src="/images/welldata-logo-interreg.jpg" width="420" alt="Logo's van WellData en Interreg Vlaanderen-Nederland, gefinancierd door de Europese Unie" />
+
 ## Links & contact
 
 - **Projectpagina (Interreg):** [Dataruimte voor Preventie](https://interregvlaned.eu/data-ruimte-voor-preventie/over-ons)
