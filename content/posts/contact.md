@@ -11,7 +11,7 @@ Heb je onze [leeswijzer](/leeswijzer) al bekeken, en heb je toch nog vragen over
 Nuts? Of ben je enthousiast geworden en wil je meedoen met ons initiatief? Maak
 dan gebruik van één van deze contactmogelijkheden:
 
-  * Kom op onze [openbare Slack omgeving](https://nuts-foundation.slack.com/join/shared_invite/zt-27wzp5eic-8kJD0c7HDU7h_08mgdJR_w#/shared-invite/email)
+  * Kom op onze [openbare Slack omgeving](https://nuts-foundation.slack.com/). Nog geen lid van de Nuts-Slack? [Meld je eerst aan](https://join.slack.com/t/nuts-foundation/shared_invite/zt-235ww08nk-halwcet23WCHclmlFd0lLg)
   * Kom naar één van onze meetings (zie de [kalender](/kalender) voor tijden en locaties)
   * Stuur een e-mail naar [info@nuts.nl](mailto:info@nuts.nl)
 
