@@ -2,7 +2,7 @@
 title: "Avond-, nacht- en weekendzorg (ANW)"
 excerpt: "De ANW-toepassing zorgt ervoor dat zorgprofessionals 's avonds, 's nachts en in het weekend op tijd en veilig de juiste dossierinformatie zien. Dat geldt ook voor cliënten die zorg krijgen van een andere organisatie in de regio. De zorgprofessional werkt daarbij gewoon in het eigen systeem."
 status: "In productie"
-slack: "https://nuts-foundation.slack.com/"
+slack: "https://nuts-foundation.slack.com/archives/C02KW6DDS9X"
 ---
 ## Probleem en oplossing
 
