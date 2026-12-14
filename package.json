@@ -13,10 +13,10 @@
   },
   "dependencies": {
     "@svgr/webpack": "^8.1.0",
-    "downshift": "^9.5.0",
+    "downshift": "^9.5.3",
     "gray-matter": "^4.0.3",
     "jsonfeed-to-rss": "^3.0.8",
-    "next": "^16.5.0",
+    "next": "^16.5.1",
     "next-seo": "^7.3.0",
     "nextjs-google-analytics": "^2.3.7",
     "react": "^19.3.1",
@@ -24,7 +24,7 @@
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
     "remark-html": "^16.0.1",
-    "sass": "^1.108.2",
+    "sass": "^1.109.0",
     "swiper": "^14.5.0",
     "tslib": "^2.9.1",
     "yaml": "^2.9.1"
@@ -32,7 +32,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/swiper": "^6.0.0",
     "autoprefixer": "^10.7.1",
